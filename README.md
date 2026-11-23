@@ -13,6 +13,8 @@ Using an original Olimex branch will, of course, make your Cosmo not suitable fo
 
 
 # Trexom Changes
+* CVE-2026-98432: backport of upstream stable commit [b3b027ef0cd322bfa839b9aaf5b27551eea54cf6](https://github.com/gregkh/linux/commit/b3b027ef0cd322bfa839b9aaf5b27551eea54cf6), deferring IPv4 socket option freeing until after an RCU grace period. This does not include other fixes released after Linux 5.10.105.
+
 Trexom applies to Olimex's branches following changes:
 * Disabling Temperature Shutdown: SoM's temperature registers lives in RTP's regiter area. Laying your touch panel on an anti-static surface, will make temperature values unreliable, causing random system shutdown, if thermal dts trips are still present.
 * Adding Wiegand reader driver
