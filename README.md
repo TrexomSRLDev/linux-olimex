@@ -34,3 +34,51 @@ Every new Olimex's version release the owner of this repo will:
 * Fork locally a new branch, starting from newest olimex's branch (ex: release-20220321-v5.10.105) and naming it appending "-trexom" suffix to the original name (ex: release-20220321-v5.10.105-trexom)
 * Push new "*-trexom" branch to this repo.
 * Set new "*-trexom" as default
+
+## Cosmo ARM build with Podman
+
+Build the toolchain image from the kernel repository:
+
+```sh
+podman build -t localhost/cosmo-kernel-build:ubuntu20.04 .
+```
+
+Set `COSMO_CONFIG` to the absolute path of the production kernel configuration
+(decompress `/proc/config.gz` first if using it). Export the committed source into
+a fresh directory so local edits, file modes, and symlink changes stay out of the
+build:
+
+```sh
+build_dir=$(mktemp -d "$PWD/../cosmo-kernel-build.XXXXXX")
+mkdir "$build_dir/src" "$build_dir/out"
+git archive HEAD | tar -x -C "$build_dir/src"
+cp "$COSMO_CONFIG" "$build_dir/out/.config"
+
+podman run --rm --userns=keep-id \
+    -v "$build_dir/src:/src:ro,Z" -v "$build_dir/out:/out:Z" \
+    localhost/cosmo-kernel-build:ubuntu20.04 \
+    sh -ec 'make -C /src O=/out olddefconfig
+            make -C /src O=/out -j"$(nproc)" zImage modules dtbs'
+```
+
+The kernel image is in `out/arch/arm/boot/zImage` and the DTBs are under
+`out/arch/arm/boot/dts`. Compare `arm-linux-gnueabihf-gcc --version` in the
+container with the compiler recorded in `/proc/version` on the production Cosmo.
+
+### A13-SOM-512 kernel update for Ubuntu 20.04
+
+For CVE-2026-98432, build with `LOCALVERSION=-trexom-cve98432` and use the
+same setting for `make modules_install INSTALL_MOD_PATH=/pkg INSTALL_MOD_STRIP=1`.
+From the toolchain container, with this repository mounted at `/recipe` and the
+output directories mounted at `/out`, `/pkg` and `/dist`, run:
+
+```sh
+bash /recipe/tools/cosmo-update/package.sh /out /pkg /dist
+```
+
+Upload `cosmoupgrade.upg` through the Cosmo updater. The terminal needs
+`dumpimage`, `mkimage`, `dtc`, `mkinitramfs`, `depmod` and `systemd-run`.
+The installer reuses the DTBs in the active FIT and saves that FIT as
+`/boot/kernel.itb.pre-cve98432`. After the updater completes, the scheduled
+reboot loads the new FIT. Check `uname -r` and `/tmp/trx_update_package.log`
+when diagnosing an installation failure before reboot.
