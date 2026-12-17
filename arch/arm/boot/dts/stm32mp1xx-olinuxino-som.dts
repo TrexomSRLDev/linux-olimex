@@ -344,7 +344,7 @@
 
 &iwdg2 {
 	timeout-sec = <32>;
-	status = "okay";
+	status = "disabled";
 };
 
 &m4_rproc {
@@ -354,7 +354,7 @@
 	mbox-names = "vq0", "vq1", "shutdown";
 	interrupt-parent = <&exti>;
 	interrupts = <68 1>;
-	status = "disabled";
+	status = "okay";
 };
 
 

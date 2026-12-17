@@ -13,7 +13,8 @@ Using an original Olimex branch will, of course, make your Cosmo not suitable fo
 
 
 # Trexom Changes
-* CVE-2026-98432: backport of upstream stable commit [b3b027ef0cd322bfa839b9aaf5b27551eea54cf6](https://github.com/gregkh/linux/commit/b3b027ef0cd322bfa839b9aaf5b27551eea54cf6), deferring IPv4 socket option freeing until after an RCU grace period. This does not include other fixes released after Linux 5.10.105.
+* Linux 5.10.180: based on Olimex branch `release-20230725-v5.10.180`.
+* CVE-2026-98432: backport of upstream stable commit [b3b027ef0cd322bfa839b9aaf5b27551eea54cf6](https://github.com/gregkh/linux/commit/b3b027ef0cd322bfa839b9aaf5b27551eea54cf6), deferring IPv4 socket option freeing until after an RCU grace period.
 
 Trexom applies to Olimex's branches following changes:
 * Disabling Temperature Shutdown: SoM's temperature registers lives in RTP's regiter area. Laying your touch panel on an anti-static surface, will make temperature values unreliable, causing random system shutdown, if thermal dts trips are still present.
@@ -29,9 +30,9 @@ Trexom applies to Olimex's branches following changes:
 
 # New Version Release Policies
 Every new Olimex's version release the owner of this repo will:
-* Fork locally a new untouched branch. This branch will be an exact mirror of Olimex's branch (ex: release-20220321-v5.10.105).
-* Push the freshly created branch (ex: release-20220321-v5.10.105) to this repo.
-* Fork locally a new branch, starting from newest olimex's branch (ex: release-20220321-v5.10.105) and naming it appending "-trexom" suffix to the original name (ex: release-20220321-v5.10.105-trexom)
+* Fork locally a new untouched branch. This branch will be an exact mirror of Olimex's branch (ex: release-20230725-v5.10.180).
+* Push the freshly created branch (ex: release-20230725-v5.10.180) to this repo.
+* Fork locally a new branch, starting from newest olimex's branch (ex: release-20230725-v5.10.180) and naming it appending "-trexom" suffix to the original name (ex: release-20230725-v5.10.180-trexom)
 * Push new "*-trexom" branch to this repo.
 * Set new "*-trexom" as default
 
@@ -43,7 +44,7 @@ Build the toolchain image from the kernel repository:
 podman build -t localhost/cosmo-kernel-build:ubuntu20.04 .
 ```
 
-Set `COSMO_CONFIG` to the absolute path of the production kernel configuration
+Set `COSMO_CONFIG` to the absolute path of the production 5.10.180 kernel configuration
 (decompress `/proc/config.gz` first if using it). Export the committed source into
 a fresh directory so local edits, file modes, and symlink changes stay out of the
 build:
@@ -57,8 +58,8 @@ cp "$COSMO_CONFIG" "$build_dir/out/.config"
 podman run --rm --userns=keep-id \
     -v "$build_dir/src:/src:ro,Z" -v "$build_dir/out:/out:Z" \
     localhost/cosmo-kernel-build:ubuntu20.04 \
-    sh -ec 'make -C /src O=/out olddefconfig
-            make -C /src O=/out -j"$(nproc)" zImage modules dtbs'
+    sh -ec 'make -C /src O=/out LOCALVERSION=-trexom olddefconfig
+            make -C /src O=/out LOCALVERSION=-trexom -j"$(nproc)" zImage modules dtbs'
 ```
 
 The kernel image is in `out/arch/arm/boot/zImage` and the DTBs are under
@@ -67,8 +68,8 @@ container with the compiler recorded in `/proc/version` on the production Cosmo.
 
 ### A13-SOM-512 kernel update for Ubuntu 20.04
 
-For CVE-2026-98432, build with `LOCALVERSION=-trexom-cve98432` and use the
-same setting for `make modules_install INSTALL_MOD_PATH=/pkg INSTALL_MOD_STRIP=1`.
+The package builder checks for `5.10.180-trexom`. Use `LOCALVERSION=-trexom` for
+the kernel build and `make modules_install INSTALL_MOD_PATH=/pkg INSTALL_MOD_STRIP=1`.
 From the toolchain container, with this repository mounted at `/recipe` and the
 output directories mounted at `/out`, `/pkg` and `/dist`, run:
 

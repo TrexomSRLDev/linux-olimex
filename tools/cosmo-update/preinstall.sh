@@ -2,11 +2,11 @@
 set -eu
 exec >> /tmp/trx_update_package.log 2>&1
 old=5.10.105-trexom
-new=$old-cve98432
+new=5.10.180-trexom
 . /etc/os-release
 [ "$ID:$VERSION_ID:$(dpkg --print-architecture)" = ubuntu:20.04:armhf ]
 tr '\000' '\n' </proc/device-tree/compatible | grep -Fxq olimex,a13-som-512
-case "$(uname -r)" in "$old"|"$new") ;; *) exit 1 ;; esac
+case "$(uname -r)" in "$old"|"$old-cve98432"|"$new") ;; *) exit 1 ;; esac
 for tool in dumpimage mkimage dtc mkinitramfs depmod systemd-run; do
     command -v "$tool"
 done
